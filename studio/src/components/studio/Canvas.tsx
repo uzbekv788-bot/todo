@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RenderContext, type RenderCtx } from '@/components/site/context';
 import { SiteBlock } from '@/components/site/SiteBlocks';
 import { Icon } from '@/components/ui/Icon';
@@ -59,10 +59,25 @@ export function Canvas() {
   const customBlocks = useStudio((s) => s.customBlocks);
   const { selectBlock, updateContent, addBlock, addCustomBlock, moveBlock, notify } = useStudio.getState();
   const siteRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [drop, setDrop] = useState<{ index: number; top: number } | null>(null);
+  const [avail, setAvail] = useState(0);
+  const hasProject = Boolean(project);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setAvail(el.clientWidth));
+    ro.observe(el);
+    setAvail(el.clientWidth);
+    return () => ro.disconnect();
+  }, [hasProject]);
 
   const page = project?.pages.find((p) => p.id === pageId);
   const customMap = useMemo(() => Object.fromEntries(customBlocks.map((c) => [c.id, c])), [customBlocks]);
+
+  const width = BP_WIDTH[bp];
+  const zoom = avail ? Math.min(1, Math.max(0.4, (avail - 80) / width)) : 1;
 
   if (!project || !page) return null;
 
@@ -81,7 +96,8 @@ export function Canvas() {
     if (!isOurDrag(e) || !siteRef.current) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = e.dataTransfer.effectAllowed === 'move' ? 'move' : 'copy';
-    setDrop(dropIndexFromY(siteRef.current, ':scope > [data-bf]', e.clientY));
+    const d = dropIndexFromY(siteRef.current, ':scope > [data-bf]', e.clientY);
+    setDrop({ index: d.index, top: d.top / zoom });
   };
   const onDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -101,24 +117,24 @@ export function Canvas() {
     } else moveBlock(p.id, index);
   };
 
-  const width = BP_WIDTH[bp];
   return (
     <div
+      ref={scrollRef}
       className="canvas-bg u-scroll relative h-full overflow-auto"
       data-testid="canvas-scroll"
       onClick={() => selectBlock(null)}
     >
-      <div className="mx-auto flex min-h-full flex-col items-center px-10 pb-24 pt-6" style={{ width: width + 80, minWidth: '100%' }}>
-        <div className="mb-2 flex w-full items-center gap-2 font-mono text-2xs text-muted" style={{ maxWidth: width }}>
+      <div className="mx-auto flex min-h-full flex-col items-center px-10 pb-24 pt-6">
+        <div className="mb-2 flex w-full items-center gap-2 font-mono text-2xs text-muted" style={{ maxWidth: width * zoom }}>
           <span className="h-px flex-1 bg-line-2" />
           <span data-testid="canvas-width">
-            {page.slug}.html · {width}px
+            {page.slug}.html · {width}px{zoom < 1 ? ` · ${Math.round(zoom * 100)}%` : ''}
           </span>
           <span className="h-px flex-1 bg-line-2" />
         </div>
         <div
           className="site-frame relative bg-white shadow-[0_0_0_1px_#C9C3B4,0_18px_40px_-24px_rgba(28,27,25,.35)] transition-[width] duration-150"
-          style={{ width }}
+          style={{ width, zoom }}
           data-testid="canvas-frame"
           data-bp={bp}
           onDragOver={onDragOver}

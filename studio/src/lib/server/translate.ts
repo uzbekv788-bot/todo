@@ -64,26 +64,37 @@ async function viaGemini(text: string): Promise<Record<string, string>> {
   return parseJson(out);
 }
 
+const GROQ_FALLBACK_MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'qwen/qwen3-32b'];
+
 async function viaGroq(text: string): Promise<Record<string, string>> {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new TranslateUnavailableError('GROQ_API_KEY is not set');
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-    body: JSON.stringify({
-      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-      temperature: 0.2,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: 'You are a professional Russian–Uzbek translator. You answer with JSON only.' },
-        { role: 'user', content: text },
-      ],
-    }),
-    signal: AbortSignal.timeout(45000),
-  });
-  if (!res.ok) throw new Error(`Groq ${res.status}: ${(await res.text()).slice(0, 200)}`);
-  const data = await res.json();
-  return parseJson(data?.choices?.[0]?.message?.content ?? '');
+  const models = [...new Set([process.env.GROQ_MODEL, ...GROQ_FALLBACK_MODELS].filter(Boolean) as string[])];
+  let lastError = '';
+  for (const model of models) {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: 'You are a professional Russian–Uzbek translator. You answer with JSON only.' },
+          { role: 'user', content: text },
+        ],
+      }),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return parseJson(data?.choices?.[0]?.message?.content ?? '');
+    }
+    lastError = `Groq ${res.status} (${model}): ${(await res.text()).slice(0, 200)}`;
+    // try the next model only when this one is unavailable for the key
+    if (res.status !== 404 && res.status !== 400) break;
+  }
+  throw new Error(lastError);
 }
 
 export function aiConfigured(): boolean {

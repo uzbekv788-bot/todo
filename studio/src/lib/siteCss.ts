@@ -8,14 +8,14 @@ import { bpQuery, type CssMode } from './css';
 const BASE = String.raw`
 .site{font-family:var(--bf);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .site *,.site *::before,.site *::after{box-sizing:border-box}
-.site img{max-width:100%;display:block}
-.site a{color:inherit}
+:where(.site) img{max-width:100%;display:block}
+:where(.site) a{color:inherit}
 .s{position:relative;width:var(--w);margin:var(--mt) auto var(--mb);padding:var(--pt) var(--px) var(--pb);min-height:var(--minh);background:var(--bg);color:var(--fg);border-radius:var(--r);border:var(--bw) solid var(--bc);box-shadow:var(--sh);opacity:var(--op);display:flex;flex-direction:column;justify-content:var(--jy);font-size:var(--bs);line-height:var(--lh);overflow:hidden;isolation:isolate}
 .s-bgimg{position:absolute;inset:0;background-image:var(--bgimg);background-size:cover;background-position:center;z-index:-1}
 .s-bgimg::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--ov))}
 .s-in{position:relative;width:100%;max-width:var(--cw);margin:0 auto;text-align:var(--ta)}
-.s h1,.s h2,.s h3,.s h4{font-family:var(--hf);font-weight:var(--hw);letter-spacing:var(--ls);line-height:1.12;margin:0;text-wrap:balance}
-.s p{margin:0}
+.s:not(.s-custom) :is(h1,h2,h3,h4){font-family:var(--hf);font-weight:var(--hw);letter-spacing:var(--ls);line-height:1.12;margin:0;text-wrap:balance}
+.s:not(.s-custom) p{margin:0}
 .h-xl{font-size:var(--hs)}
 .h-lg{font-size:calc(var(--hs) * .82)}
 .h-md{font-size:max(18px,calc(var(--hs) * .5))}
@@ -103,13 +103,13 @@ const BASE = String.raw`
 .back{display:inline-block;margin-bottom:24px;font-weight:700;color:var(--ac);text-decoration:none}
 /* chrome blocks: scoped preflight so Tailwind markup renders as on the source site */
 .cb{font-family:var(--bf);line-height:1.5}
-.cb *,.cb ::before,.cb ::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
-.cb h1,.cb h2,.cb h3,.cb h4,.cb h5,.cb h6{font-size:inherit;font-weight:inherit;margin:0;font-family:inherit;letter-spacing:inherit;line-height:inherit}
-.cb p,.cb blockquote,.cb figure,.cb dl,.cb dd{margin:0}
-.cb ul,.cb ol{list-style:none;margin:0;padding:0}
-.cb a{color:inherit;text-decoration:inherit}
-.cb img,.cb svg,.cb video{display:block;vertical-align:middle;max-width:100%;height:auto}
-.cb button{font:inherit;color:inherit;background:transparent;cursor:pointer;padding:0}
+:where(.cb) *,:where(.cb) ::before,:where(.cb) ::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}
+:where(.cb) :is(h1,h2,h3,h4,h5,h6){font-size:inherit;font-weight:inherit;margin:0;font-family:inherit;letter-spacing:inherit;line-height:inherit}
+:where(.cb) :is(p,blockquote,figure,dl,dd){margin:0}
+:where(.cb) :is(ul,ol){list-style:none;margin:0;padding:0}
+:where(.cb) a{color:inherit;text-decoration:inherit}
+:where(.cb) :is(img,svg,video){display:block;vertical-align:middle;max-width:100%;height:auto}
+:where(.cb) button{font:inherit;color:inherit;background:transparent;cursor:pointer;padding:0}
 /* "adapt to site palette" */
 .cb.adapt{font-family:var(--bf)}
 .cb.adapt h1,.cb.adapt h2,.cb.adapt h3,.cb.adapt h4{font-family:var(--thf)}

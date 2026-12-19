@@ -71,7 +71,7 @@ export function useProjectSync() {
       } else if (mod && !editing && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         st.redo();
-      } else if (e.key === 'Escape' && !editing) {
+      } else if (e.key === 'Escape' && !editing && !document.querySelector('[role="dialog"]')) {
         st.selectBlock(null);
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && !editing && st.selectedId && !document.querySelector('[role="dialog"]')) {
         e.preventDefault();
