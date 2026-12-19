@@ -1,0 +1,10 @@
+node_modules/
+.next/
+*.tsbuildinfo
+.env
+.env.local
+data/
+public/uploads/*
+!public/uploads/.gitkeep
+test-results/
+playwright-report/

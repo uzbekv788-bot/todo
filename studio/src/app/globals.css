@@ -1,0 +1,153 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  @apply bg-paper font-sans text-base text-ink antialiased;
+  overflow: hidden;
+}
+
+::selection {
+  background: #fbe3d9;
+}
+
+:focus-visible {
+  outline: 2px solid #e2572b;
+  outline-offset: 1px;
+}
+
+/* Independent scroll areas with thin graphite scrollbars */
+.u-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #c9c3b4 transparent;
+  overscroll-behavior: contain;
+}
+.u-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.u-scroll::-webkit-scrollbar-thumb {
+  background: #c9c3b4;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Range slider: graphite track, persimmon fill */
+.u-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.u-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #e2572b 0 var(--pct), #ddd8cc var(--pct) 100%);
+}
+.u-range::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: #ddd8cc;
+}
+.u-range::-moz-range-progress {
+  height: 3px;
+  background: #e2572b;
+}
+.u-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #fbfaf6;
+  border: 1.5px solid #1c1b19;
+  transition: transform 140ms ease-out;
+}
+.u-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fbfaf6;
+  border: 1.5px solid #1c1b19;
+}
+.u-range:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+/* Canvas */
+.canvas-bg {
+  background-color: #eae6dc;
+  background-image: radial-gradient(#c9c3b4 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.site-frame {
+  container-type: inline-size;
+  container-name: site;
+}
+.ed-text {
+  outline: none;
+  cursor: text;
+  border-radius: 2px;
+  transition: box-shadow 140ms ease-out;
+}
+.bf:hover .ed-text:hover {
+  box-shadow: 0 0 0 1px rgba(226, 87, 43, 0.45);
+}
+.ed-text:focus {
+  box-shadow: 0 0 0 1.5px #e2572b, 0 0 0 4px rgba(226, 87, 43, 0.15);
+}
+.ed-text:empty::before {
+  content: attr(data-ph);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.ed-text[data-missing='true'] {
+  text-decoration: underline wavy rgba(183, 121, 31, 0.6);
+  text-underline-offset: 4px;
+}
+
+.u-fade {
+  animation: u-fade 140ms ease-out;
+}
+.u-slide {
+  animation: u-slide 160ms ease-out;
+}
+.u-pop {
+  animation: u-pop 140ms ease-out;
+}
+@keyframes u-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes u-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes u-pop {
+  from {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
