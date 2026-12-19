@@ -5,3 +5,7 @@
 [build.environment]
   NODE_VERSION = "22"
 
+
+[functions]
+  # Server-side PDF: playwright-core loads browsers.json at runtime, Chromium ships as a brotli bin.
+  included_files = ["node_modules/playwright-core/**", "node_modules/@sparticuz/chromium/**"]

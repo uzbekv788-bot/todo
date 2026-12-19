@@ -29,8 +29,13 @@ export function config() {
     timeout: Number(env('AI_TIMEOUT_MS', '45000')) || 45000,
     gemini: {
       key: env('GEMINI_API_KEY'),
-      model: env('GEMINI_MODEL', 'gemini-hydrogen'),
-      base: env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, ''),
+      model: env('GEMINI_MODEL', 'gemini-4-hydrogen'),
+      // GOOGLE_GEMINI_BASE_URL is injected by Netlify AI Gateway (without the API version suffix).
+      base: (
+        env('GEMINI_BASE_URL') ||
+        (env('GOOGLE_GEMINI_BASE_URL') ? `${env('GOOGLE_GEMINI_BASE_URL').replace(/\/$/, '')}/v1beta` : '') ||
+        'https://generativelanguage.googleapis.com/v1beta'
+      ).replace(/\/$/, ''),
     },
     groq: {
       key: env('GROQ_API_KEY'),
