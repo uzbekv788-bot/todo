@@ -91,7 +91,11 @@ export function Editor() {
         toast('DOCX готов');
       } else printInBrowser(doc);
     } catch (e) {
-      toast(`Экспорт: ${(e as Error).message}${kind === 'pdf' ? ' — попробуйте «Печать из браузера»' : ''}`, true);
+      if (kind === 'pdf') {
+        // запасной путь: тот же лист печатается браузером в PDF (тоже векторный)
+        toast('Серверный PDF недоступен — открываем печать: выберите «Сохранить как PDF»', true);
+        printInBrowser(doc);
+      } else toast(`Экспорт: ${(e as Error).message}`, true);
     } finally {
       setExporting(null);
     }

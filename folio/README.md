@@ -52,3 +52,10 @@ npx playwright test --trace off
 многостраничность и «Уместить», AI с diff, анализ вакансии и подсветка, отклонение выдуманного навыка,
 тренажёр, перевод, письмо, PDF/DOCX/импорт, портфолио (устройства, публикация, ZIP), адаптивность 390/820/1440.
 Тесты поднимают сервер с `AI_MOCK=1` на порту 3100.
+
+## Деплой на Netlify
+
+1. `netlify.toml` уже в проекте (Next.js runtime подхватывается автоматически).
+2. Переменные окружения сайта: `AI_PRIMARY=groq`, `AI_TIMEOUT_MS=8500` (лимит функций Free ≈10 с), `GROQ_MODEL`, `GEMINI_MODEL`, `FOLIO_STORAGE=netlify` (портфолио хранятся в Netlify Blobs), `NEXT_PUBLIC_APP_URL`, плюс ключи `GROQ_API_KEY` / `GEMINI_API_KEY`.
+3. `netlify deploy --prod` (или подключите репозиторий в UI, base directory — `folio`).
+4. Если серверный PDF не успевает за лимит функции, редактор автоматически переключается на печать в PDF средствами браузера.
