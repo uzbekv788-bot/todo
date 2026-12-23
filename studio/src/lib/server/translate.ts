@@ -49,7 +49,7 @@ async function viaGemini(text: string): Promise<Record<string, string>> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new TranslateUnavailableError('GEMINI_API_KEY is not set');
   const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  const res = await fetch(`${process.env.GOOGLE_GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com'}/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({

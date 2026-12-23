@@ -1,6 +1,4 @@
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import { UPLOAD_DIR, safeName } from '@/lib/server/media';
+import { readMedia, safeName } from '@/lib/server/media';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,13 +8,10 @@ const TYPES: Record<string, string> = { webp: 'image/webp', png: 'image/png', jp
 export async function GET(_req: Request, { params }: { params: Promise<{ filename: string }> }) {
   const name = safeName((await params).filename);
   if (!name) return new Response('Bad request', { status: 400 });
-  try {
-    const data = await fs.readFile(path.join(UPLOAD_DIR, name));
-    const ext = name.split('.').pop()!.toLowerCase();
-    return new Response(new Uint8Array(data), {
-      headers: { 'Content-Type': TYPES[ext] ?? 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Length': String(data.length) },
-    });
-  } catch {
-    return new Response('Not found', { status: 404 });
-  }
+  const data = await readMedia(name);
+  if (!data) return new Response('Not found', { status: 404 });
+  const ext = name.split('.').pop()!.toLowerCase();
+  return new Response(data, {
+    headers: { 'Content-Type': TYPES[ext] ?? 'application/octet-stream', 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Length': String(data.length) },
+  });
 }

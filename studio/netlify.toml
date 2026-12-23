@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Uploaded (non-Git) builds do not get the Next.js runtime automatically.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

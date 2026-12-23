@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
 import sharp, { type OutputInfo } from 'sharp';
-import { ALLOWED_TYPES, MAX_UPLOAD, UPLOAD_DIR, mediaUrl } from '@/lib/server/media';
+import { ALLOWED_TYPES, MAX_UPLOAD, mediaUrl, saveMedia } from '@/lib/server/media';
 import { slugify } from '@/lib/utils';
 
 export const runtime = 'nodejs';
@@ -33,8 +31,7 @@ export async function POST(req: Request) {
 
   const base = slugify(file.name.replace(/\.[^.]+$/, '')).slice(0, 40) || 'image';
   const name = `${base}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.webp`;
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  await fs.writeFile(path.join(UPLOAD_DIR, name), output.data);
+  await saveMedia(name, output.data);
 
   return NextResponse.json(
     {

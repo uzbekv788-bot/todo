@@ -24,8 +24,12 @@ export function json(req: Request, body: unknown, status = 200) {
 
 /** Optional token check: x-cms-token or Authorization: Bearer. Disabled when CMS_IMPORT_TOKEN is empty. */
 export function checkToken(req: Request): boolean {
+  return !process.env.CMS_IMPORT_TOKEN || hasToken(req);
+}
+
+export function hasToken(req: Request): boolean {
   const expected = process.env.CMS_IMPORT_TOKEN;
-  if (!expected) return true;
+  if (!expected) return false;
   const header = req.headers.get('x-cms-token');
   const auth = req.headers.get('authorization') || '';
   const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';

@@ -8,3 +8,4 @@ public/uploads/*
 !public/uploads/.gitkeep
 test-results/
 playwright-report/
+.netlify/

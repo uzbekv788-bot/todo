@@ -11,6 +11,7 @@
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
+    "@netlify/blobs": "^11.1.15",
     "autoprefixer": "^10.7.1",
     "jszip": "^3.10.2",
     "next": "^15.5.31",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
+    "@netlify/plugin-nextjs": "^5.16.13",
     "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
