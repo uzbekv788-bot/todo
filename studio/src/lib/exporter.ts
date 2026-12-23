@@ -261,7 +261,8 @@ export async function buildSiteZip(project: Project, customBlocks: CustomBlock[]
   }
 
   // 5. app.js: language switcher + category filters
-  put('app.js', appJs(buildDictionary(project), project.name));
+  const motion = await fetch('/motion.js').then((r) => (r.ok ? r.text() : ''));
+  put('app.js', `${appJs(buildDictionary(project), project.name)}\n${motion}\nif (window.UstaMotion) UstaMotion.mount(document.body);\n`);
 
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
   return { blob, files };

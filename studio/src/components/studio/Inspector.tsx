@@ -3,9 +3,9 @@ import { useMemo } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Accordion, Btn, Chip, ColorField, Field, Segmented, Slider, TextInput, Toggle, cx } from '@/components/ui/controls';
 import { api } from '@/lib/api';
-import { BLOCK_DEFS, blockLabel, effectiveStyle, type FieldDef } from '@/lib/blocks';
+import { BLOCK_DEFS, blockLabel, effectiveStyle, motionOf, type FieldDef, type Motion, type MotionSpeed } from '@/lib/blocks';
 import { blockMissing } from '@/lib/completeness';
-import { fieldKeys } from '@/lib/customBlock';
+import { customName, fieldKeys } from '@/lib/customBlock';
 import { useStudio, useT } from '@/lib/store';
 import type { Block, Breakpoint, Lang, StyleKey, StyleSettings } from '@/lib/types';
 import { getPath } from '@/lib/utils';
@@ -117,6 +117,7 @@ function FieldEditor({ b, def, base = '' }: { b: Block; def: FieldDef; base?: st
 
 function CustomContent({ b }: { b: Block }) {
   const t = useT();
+  const uiLang = useStudio((s) => s.uiLang);
   const lang = useStudio((s) => s.lang);
   const customBlocks = useStudio((s) => s.customBlocks);
   const { updateContent, setAdapt, set } = useStudio.getState();
@@ -126,7 +127,7 @@ function CustomContent({ b }: { b: Block }) {
   return (
     <div className="grid gap-3 p-3">
       <div className="rounded-lg border border-line bg-paper p-2.5">
-        <div className="text-sm font-bold">{cb.name}</div>
+        <div className="text-sm font-bold">{customName(cb, uiLang)}</div>
         <div className="mt-0.5 flex items-center gap-1.5 font-mono text-2xs text-muted">
           <span className="rounded bg-paper-3 px-1 uppercase">{cb.category}</span>
           {cb.sourceUrl ? (
@@ -234,6 +235,54 @@ function BpSwitch() {
   );
 }
 
+function MotionSection({ b }: { b: Block }) {
+  const t = useT();
+  const { updateProps } = useStudio.getState();
+  const m = motionOf(b);
+  const play = () => requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('usta-replay', { detail: b.id })));
+  const change = (key: string, v: string | boolean) => {
+    updateProps(b.id, key, v);
+    play();
+  };
+  return (
+    <Accordion title={t('acc.motion')} testId="acc-motion">
+      <Field label={t('m.entrance')}>
+        <div className="grid grid-cols-3 gap-1" data-testid="m-entrance">
+          {(['none', 'fade', 'up', 'zoom', 'slide', 'mask'] as Motion[]).map((v) => (
+            <button
+              key={v}
+              type="button"
+              data-value={v}
+              aria-pressed={m.motion === v}
+              onClick={() => change('motion', v)}
+              className={cx('h-7 rounded border text-xs font-semibold', m.motion === v ? 'border-ink bg-ink text-paper-2' : 'border-line bg-paper-2 hover:border-line-2')}
+            >
+              {t(`m.${v}`)}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label={t('m.speed')}>
+        <Segmented<MotionSpeed>
+          value={m.speed}
+          onChange={(v) => change('motionSpeed', v)}
+          testId="m-speed"
+          options={[
+            { value: 'slow', label: t('m.slow') },
+            { value: 'normal', label: t('m.normal') },
+            { value: 'fast', label: t('m.fast') },
+          ]}
+        />
+      </Field>
+      <Btn variant="line" className="w-full" onClick={play} disabled={m.motion === 'none'} data-testid="m-replay">
+        {t('m.replay')}
+      </Btn>
+      <Toggle label={t('m.hover')} checked={m.hover} onChange={(v) => updateProps(b.id, 'hover', v)} testId="m-hover" />
+      {b.style.bgImage ? <Toggle label={t('m.parallax')} checked={m.parallax} onChange={(v) => change('parallax', v)} testId="m-parallax" /> : null}
+    </Accordion>
+  );
+}
+
 function DesignTab({ b }: { b: Block }) {
   const t = useT();
   const bp = useStudio((s) => s.bp);
@@ -282,7 +331,7 @@ function DesignTab({ b }: { b: Block }) {
       ) : null}
       <Accordion title={t('acc.layout')} defaultOpen testId="acc-layout">
         {num('width', t('d.width'), 40, 100, 1, '%')}
-        {num('containerWidth', t('d.container'), 480, 1600, 10)}
+        {num('containerWidth', t('d.container'), 480, 2560, 10)}
         {num('minHeight', t('d.minHeight'), 0, 1000, 10)}
         {seg('alignX', t('d.alignX'), [
           { value: 'left', icon: 'alignL', title: 'left' },
@@ -400,6 +449,7 @@ function DesignTab({ b }: { b: Block }) {
         {num('lineHeight', t('d.lineHeight'), 1, 2.2, 0.05, '×')}
         {num('letterSpacing', t('d.letterSpacing'), -10, 30, 1, '%')}
       </Accordion>
+      <MotionSection b={b} />
       <div className="p-3">
         <Btn variant="line" icon="reset" className="w-full" onClick={() => resetStyles(b.id)} data-testid="reset-styles">
           {t('insp.resetStyles')}
@@ -429,7 +479,8 @@ export function Inspector() {
   }
   const missingUz = blockMissing(b, 'uz');
   const missingRu = blockMissing(b, 'ru');
-  const name = b.type === 'custom' ? customBlocks.find((c) => c.id === b.customBlockId)?.name ?? blockLabel(b.type, uiLang) : blockLabel(b.type, uiLang);
+  const custom = customBlocks.find((c) => c.id === b.customBlockId);
+  const name = custom ? customName(custom, uiLang) : blockLabel(b.type, uiLang);
   return (
     <div className="flex h-full min-h-0 flex-col" data-testid="inspector">
       <div className="shrink-0 border-b border-line px-3 pb-2 pt-2.5">

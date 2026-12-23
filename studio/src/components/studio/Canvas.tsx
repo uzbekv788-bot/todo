@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { RenderContext, type RenderCtx } from '@/components/site/context';
 import { SiteBlock } from '@/components/site/SiteBlocks';
 import { Icon } from '@/components/ui/Icon';
@@ -48,6 +48,46 @@ function Toolbar({ b, index, count }: { b: Block; index: number; count: number }
   );
 }
 
+interface MotionHandle {
+  scan: () => void;
+  replay: (id: string) => void;
+  destroy: () => void;
+}
+declare global {
+  interface Window {
+    UstaMotion?: { mount: (root: HTMLElement, opts: { scroller?: HTMLElement; edit?: boolean }) => MotionHandle };
+  }
+}
+
+/** Runs the same motion engine on the canvas that ships inside the exported app.js. */
+function useMotion(root: RefObject<HTMLElement | null>, scroller: RefObject<HTMLElement | null>, ready: boolean) {
+  useEffect(() => {
+    if (!ready) return;
+    let handle: MotionHandle | undefined;
+    let alive = true;
+    const mount = () => {
+      if (alive && root.current && scroller.current) handle = window.UstaMotion?.mount(root.current, { scroller: scroller.current, edit: true });
+    };
+    const script = document.createElement('script');
+    if (window.UstaMotion) mount();
+    else {
+      script.src = '/motion.js';
+      script.onload = mount;
+      document.head.append(script);
+    }
+    const onReplay = (e: Event) => {
+      handle?.scan();
+      handle?.replay((e as CustomEvent<string>).detail);
+    };
+    window.addEventListener('usta-replay', onReplay);
+    return () => {
+      alive = false;
+      handle?.destroy();
+      window.removeEventListener('usta-replay', onReplay);
+    };
+  }, [root, scroller, ready]);
+}
+
 export function Canvas() {
   const t = useT();
   const project = useStudio((s) => s.project);
@@ -62,16 +102,22 @@ export function Canvas() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [drop, setDrop] = useState<{ index: number; top: number } | null>(null);
   const [avail, setAvail] = useState(0);
+  const [viewH, setViewH] = useState(800);
   const hasProject = Boolean(project);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setAvail(el.clientWidth));
+    const ro = new ResizeObserver(() => {
+      setAvail(el.clientWidth);
+      setViewH(el.clientHeight);
+    });
     ro.observe(el);
     setAvail(el.clientWidth);
     return () => ro.disconnect();
   }, [hasProject]);
+
+  useMotion(siteRef, scrollRef, hasProject);
 
   const page = project?.pages.find((p) => p.id === pageId);
   const customMap = useMemo(() => Object.fromEntries(customBlocks.map((c) => [c.id, c])), [customBlocks]);
@@ -134,7 +180,7 @@ export function Canvas() {
         </div>
         <div
           className="site-frame relative bg-white shadow-[0_0_0_1px_#C9C3B4,0_18px_40px_-24px_rgba(28,27,25,.35)] transition-[width] duration-150"
-          style={{ width, zoom }}
+          style={{ width, zoom, ['--vh' as string]: `${viewH / zoom / 100}px` }}
           data-testid="canvas-frame"
           data-bp={bp}
           onDragOver={onDragOver}

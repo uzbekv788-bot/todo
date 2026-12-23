@@ -4,6 +4,8 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { Btn, ColorField, Field, Segmented, TextInput, cx } from '@/components/ui/controls';
 import { BLOCK_DEFS, blockLabel } from '@/lib/blocks';
 import { blockMissing, pageMissing } from '@/lib/completeness';
+import { customName } from '@/lib/customBlock';
+import { PRESET_BLOCKS } from '@/lib/presets';
 import { useStudio, useT, type Panel } from '@/lib/store';
 import { TEMPLATES } from '@/lib/templates';
 import type { BlockType, FontKey, SiteTheme } from '@/lib/types';
@@ -73,7 +75,56 @@ function BlocksPanel() {
           </div>
         ))}
       </div>
+      <PresetList />
     </>
+  );
+}
+
+const PRESET_GROUPS = [...new Set(PRESET_BLOCKS.map((c) => c.preset!))];
+
+/** Ready-made animated sections (Usta, 21st.dev) under the standard blocks. */
+function PresetList() {
+  const t = useT();
+  const project = useStudio((s) => s.project)!;
+  const lang = useStudio((s) => s.lang);
+  const uiLang = useStudio((s) => s.uiLang);
+  const { addCustomBlock, notify } = useStudio.getState();
+  return (
+    <div data-testid="preset-library">
+      {PRESET_GROUPS.map((group) => (
+        <section key={group} className="border-t border-line p-3">
+          <h3 className="mb-2 text-sm font-bold">
+            {group} <span className="font-normal text-muted">· {t('blocks.animated')}</span>
+          </h3>
+          <div className="grid gap-2">
+            {PRESET_BLOCKS.filter((c) => c.preset === group).map((cb) => (
+              <div
+                key={cb.id}
+                draggable
+                onDragStart={(e) => setDrag(e, { kind: 'custom', id: cb.id })}
+                className="cursor-grab rounded-lg border border-line bg-paper-2 p-1.5 transition-colors hover:border-ink active:cursor-grabbing"
+                data-testid={`lib-${cb.id}`}
+              >
+                <MiniPreview block={previewCustom(cb)} project={project} customBlocks={{ [cb.id]: cb }} lang={lang} width={234} height={92} />
+                <div className="flex items-center gap-2 px-1 pt-1.5">
+                  <div className="min-w-0 flex-1 truncate text-sm font-bold">{customName(cb, uiLang)}</div>
+                  <Btn
+                    icon="plus"
+                    variant="line"
+                    title={t('chrome.add')}
+                    data-testid={`add-${cb.id}`}
+                    onClick={() => {
+                      addCustomBlock(cb);
+                      notify(t('status.blockAdded'), 'ok');
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
   );
 }
 
@@ -84,6 +135,7 @@ function LayersPanel() {
   const selectedId = useStudio((s) => s.selectedId);
   const uiLang = useStudio((s) => s.uiLang);
   const customBlocks = useStudio((s) => s.customBlocks);
+  const customNames = useMemo(() => Object.fromEntries(customBlocks.map((c) => [c.id, customName(c, uiLang)])), [customBlocks, uiLang]);
   const { selectBlock, moveBlock, toggleHidden } = useStudio.getState();
   const page = project.pages.find((p) => p.id === pageId)!;
   const listRef = useRef<HTMLDivElement>(null);
@@ -111,7 +163,7 @@ function LayersPanel() {
         {page.blocks.length === 0 ? <p className="p-3 text-sm text-muted">{t('layers.empty')}</p> : null}
         {page.blocks.map((b, i) => {
           const missing = blockMissing(b, 'uz');
-          const name = b.type === 'custom' ? customBlocks.find((c) => c.id === b.customBlockId)?.name ?? blockLabel(b.type, uiLang) : blockLabel(b.type, uiLang);
+          const name = customNames[b.customBlockId ?? ''] ?? blockLabel(b.type, uiLang);
           return (
             <div
               key={b.id}
@@ -206,7 +258,8 @@ function ChromePanel() {
   const t = useT();
   const project = useStudio((s) => s.project)!;
   const lang = useStudio((s) => s.lang);
-  const customBlocks = useStudio((s) => s.customBlocks);
+  const all = useStudio((s) => s.customBlocks);
+  const customBlocks = useMemo(() => all.filter((c) => !c.preset), [all]);
   const { addCustomBlock, set, notify } = useStudio.getState();
   const map = useMemo(() => Object.fromEntries(customBlocks.map((c) => [c.id, c])), [customBlocks]);
   return (
@@ -363,7 +416,7 @@ function MediaPanel() {
 export function LeftPanel() {
   const t = useT();
   const panel = useStudio((s) => s.panel);
-  const customCount = useStudio((s) => s.customBlocks.length);
+  const customCount = useStudio((s) => s.customBlocks.filter((c) => !c.preset).length);
   const set = useStudio((s) => s.set);
   return (
     <div className="flex h-full min-h-0">

@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { api } from './api';
 import { translate } from './i18n';
+import { PRESET_BLOCKS } from './presets';
 import { useStudio } from './store';
 import type { Lang } from './types';
 
@@ -22,7 +23,8 @@ export function useProjectSync() {
     const poll = () =>
       api
         .customBlocks()
-        .then((blocks) => {
+        .then((imported) => {
+          const blocks = [...PRESET_BLOCKS, ...imported];
           const st = useStudio.getState();
           if (known && blocks.some((b) => !known!.has(b.id))) st.notify(translate(st.uiLang, 'status.imported'), 'ok');
           known = new Set(blocks.map((b) => b.id));

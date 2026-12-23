@@ -10,7 +10,7 @@ const BASE = String.raw`
 .site *,.site *::before,.site *::after{box-sizing:border-box}
 :where(.site) img{max-width:100%;display:block}
 :where(.site) a{color:inherit}
-.s{position:relative;width:var(--w);margin:var(--mt) auto var(--mb);padding:var(--pt) var(--px) var(--pb);min-height:var(--minh);background:var(--bg);color:var(--fg);border-radius:var(--r);border:var(--bw) solid var(--bc);box-shadow:var(--sh);opacity:var(--op);display:flex;flex-direction:column;justify-content:var(--jy);font-size:var(--bs);line-height:var(--lh);overflow:hidden;isolation:isolate}
+.s{position:relative;width:var(--w);margin:var(--mt) auto var(--mb);padding:var(--pt) var(--px) var(--pb);min-height:var(--minh);background:var(--bg);color:var(--fg);border-radius:var(--r);border:var(--bw) solid var(--bc);box-shadow:var(--sh);opacity:var(--op);display:flex;flex-direction:column;justify-content:var(--jy);font-size:var(--bs);line-height:var(--lh);overflow:hidden;overflow:clip;isolation:isolate}
 .s-bgimg{position:absolute;inset:0;background-image:var(--bgimg);background-size:cover;background-position:center;z-index:-1}
 .s-bgimg::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--ov))}
 .s-in{position:relative;width:100%;max-width:var(--cw);margin:0 auto;text-align:var(--ta)}
@@ -109,12 +109,12 @@ const BASE = String.raw`
 :where(.cb) :is(ul,ol){list-style:none;margin:0;padding:0}
 :where(.cb) a{color:inherit;text-decoration:inherit}
 :where(.cb) :is(img,svg,video){display:block;vertical-align:middle;max-width:100%;height:auto}
+:where(.cb) :is(input,select,textarea){font:inherit}
 :where(.cb) button{font:inherit;color:inherit;background:transparent;cursor:pointer;padding:0}
 /* "adapt to site palette" */
 .cb.adapt{font-family:var(--bf)}
 .cb.adapt h1,.cb.adapt h2,.cb.adapt h3,.cb.adapt h4{font-family:var(--thf)}
-.cb.adapt :is([class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-violet-"],[class*="bg-purple-"],[class*="bg-sky-"],[class*="bg-cyan-"],[class*="bg-teal-"],[class*="bg-emerald-"],[class*="bg-green-"],[class*="bg-lime-"],[class*="bg-orange-"],[class*="bg-amber-"],[class*="bg-red-"],[class*="bg-rose-"],[class*="bg-pink-"],[class*="bg-fuchsia-"]):not([class*="-50"]):not([class*="-100"]):not([class*="-200"]){background-color:var(--t-accent)!important;color:var(--t-accent-ink)!important}
-.cb.adapt :is([class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-violet-"],[class*="bg-purple-"],[class*="bg-sky-"],[class*="bg-cyan-"],[class*="bg-teal-"],[class*="bg-emerald-"],[class*="bg-green-"],[class*="bg-orange-"],[class*="bg-red-"],[class*="bg-rose-"],[class*="bg-pink-"]):is([class*="-50"],[class*="-100"],[class*="-200"]){background-color:color-mix(in srgb,var(--t-accent) 12%,var(--t-paper))!important}
+@adapt-bg
 .cb.adapt :is([class*="text-blue-"],[class*="text-indigo-"],[class*="text-violet-"],[class*="text-purple-"],[class*="text-sky-"],[class*="text-cyan-"],[class*="text-teal-"],[class*="text-emerald-"],[class*="text-green-"],[class*="text-orange-"],[class*="text-red-"],[class*="text-rose-"],[class*="text-pink-"],[class*="text-fuchsia-"]){color:var(--t-accent)!important}
 .cb.adapt :is([class*="border-blue-"],[class*="border-indigo-"],[class*="border-violet-"],[class*="border-purple-"],[class*="border-sky-"],[class*="border-teal-"],[class*="border-emerald-"],[class*="border-orange-"],[class*="border-rose-"]){border-color:var(--t-accent)!important}
 .cb.adapt :is([class*="from-"],[class*="via-"],[class*="to-"]){--tw-gradient-from:var(--t-accent)!important;--tw-gradient-to:var(--t-dark)!important;--tw-gradient-stops:var(--t-accent),var(--t-dark)!important}
@@ -122,6 +122,7 @@ const BASE = String.raw`
 .cb.adapt :is(.bg-gray-900,.bg-slate-900,.bg-zinc-900,.bg-neutral-900,.bg-black,.bg-gray-950,.bg-slate-950){background-color:var(--t-dark)!important;color:var(--t-dark-ink)}
 .cb.adapt :is(.bg-gray-50,.bg-slate-50,.bg-gray-100,.bg-slate-100,.bg-zinc-50,.bg-neutral-50){background-color:var(--t-surface)!important}
 .cb.adapt :is(button,a[class*="bg-"],a[class*="rounded"],[class*="btn"]){border-radius:var(--rb)!important}
+@motion
 @bp-tablet{
   .nav-links{gap:16px}
 }
@@ -135,6 +136,52 @@ const BASE = String.raw`
 }
 `;
 
+/* Exact class names: a substring match on "-50" would also catch bg-blue-500. */
+const HUES = 'blue indigo violet purple sky cyan teal emerald green lime orange amber red rose pink fuchsia yellow'.split(' ');
+const bgClasses = (shades: number[]) => HUES.flatMap((h) => shades.map((n) => `.bg-${h}-${n}`)).join(',');
+const ADAPT_BG = `.cb.adapt :is(${bgClasses([300, 400, 500, 600, 700, 800, 900, 950])}){background-color:var(--t-accent)!important;color:var(--t-accent-ink)!important}
+.cb.adapt :is(${bgClasses([50, 100, 200])}){background-color:color-mix(in srgb,var(--t-accent) 12%,var(--t-paper))!important}`;
+
+/* Entrance states exist only under [data-fx-on], set by motion.js, so a page without JS shows everything. */
+const MOTION = String.raw`
+.s{--md:.8s}
+.s[data-speed="fast"]{--md:.45s}
+.s[data-speed="slow"]{--md:1.4s}
+[data-fx-on] [data-r]{transition:opacity var(--md) cubic-bezier(.2,.7,.1,1),translate var(--md) cubic-bezier(.2,.7,.1,1),scale var(--md) cubic-bezier(.2,.7,.1,1),clip-path var(--md) cubic-bezier(.2,.7,.1,1);transition-delay:calc(var(--i,0)*80ms)}
+[data-fx-on] [data-r]:not([data-in]){opacity:0;transition:none}
+[data-fx-on] [data-motion="up"] [data-r]:not([data-in]){translate:0 32px}
+[data-fx-on] [data-motion="zoom"] [data-r]:not([data-in]){scale:.92}
+[data-fx-on] [data-motion="slide"] [data-r]:not([data-in]){translate:-48px 0}
+[data-fx-on] [data-motion="slide"] .split-media[data-r]:not([data-in]){translate:48px 0}
+[data-fx-on] [data-motion="mask"] [data-r]{clip-path:inset(-10% -10% -15% -10%)}
+[data-fx-on] [data-motion="mask"] [data-r]:not([data-in]){clip-path:inset(-10% -10% 100% -10%);translate:0 24px}
+[data-fx-on] [data-motion="mask"] .split-media[data-r]:not([data-in]){clip-path:inset(0 0 0 100%);translate:none;scale:1.04}
+[data-parallax]>.s-bgimg{inset:-60px 0}
+.nav-links a{background:linear-gradient(currentColor,currentColor) left bottom/0 1.5px no-repeat;transition:background-size .25s ease,opacity .15s ease}
+.nav-links a:hover{background-size:100% 1.5px}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+[data-hover] :is(.card,.item-card):not([data-r]){transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+[data-hover] :is(.card,.item-card):not([data-r]):hover{transform:translateY(-5px);box-shadow:0 18px 36px -18px rgba(0,0,0,.28);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+[data-hover] .item-img{overflow:hidden}
+[data-hover] .item-img img{transition:transform .6s cubic-bezier(.2,.7,.1,1)}
+[data-hover] .item-card:hover .item-img img{transform:scale(1.05)}
+[data-hover] .btn{transition:filter .14s ease,transform .18s ease}
+[data-hover] .btn:hover{transform:translateY(-2px)}
+[data-hover] .btn:active{transform:none}
+}
+/* pinned scroll scenes: one screen tall until motion.js takes over */
+.cb [data-pin]{height:calc(var(--vh,1svh)*100)}
+[data-fx-on] .cb [data-pin]{height:calc(var(--vh,1svh)*var(--pin,300))}
+[data-fx-on] .cb [data-scene="ink"] [data-el="text"]:not(:focus){color:transparent;background:linear-gradient(180deg,var(--t-ink) calc(var(--ink,0%) - 18%),color-mix(in srgb,var(--t-ink) 20%,transparent) var(--ink,0%));-webkit-background-clip:text;background-clip:text}
+.cb details{interpolate-size:allow-keywords}
+.cb details::details-content{block-size:0;overflow:clip;transition:block-size .35s cubic-bezier(.2,.7,.1,1),content-visibility .35s allow-discrete}
+.cb details[open]::details-content{block-size:auto}
+.cb summary::-webkit-details-marker{display:none}
+[data-fx-on] .cb [data-marquee]{animation:usta-marquee 60s linear infinite}
+@keyframes usta-marquee{to{transform:translateX(-50%)}}
+@media print{[data-fx-on] [data-r]{opacity:1!important;translate:none!important;scale:none!important;clip-path:none!important}}
+`;
+
 export function siteBaseCSS(mode: CssMode): string {
-  return BASE.replace('@bp-tablet', bpQuery('tablet', mode)).replace('@bp-mobile', bpQuery('mobile', mode));
+  return BASE.replace('@adapt-bg', ADAPT_BG).replace('@motion', MOTION).replace('@bp-tablet', bpQuery('tablet', mode)).replace('@bp-mobile', bpQuery('mobile', mode));
 }

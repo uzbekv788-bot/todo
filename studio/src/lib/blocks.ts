@@ -300,16 +300,48 @@ export function createBlock(
   };
 }
 
-export function createCustomBlockInstance(custom: { id: string; fields: Record<Lang, Record<string, string>> }): Block {
+export type Motion = 'none' | 'fade' | 'up' | 'zoom' | 'slide' | 'mask';
+export type MotionSpeed = 'fast' | 'normal' | 'slow';
+
+const DEFAULT_MOTION: Record<BlockType, Motion> = {
+  navbar: 'none',
+  hero: 'mask',
+  features: 'up',
+  feed: 'zoom',
+  about: 'slide',
+  stats: 'up',
+  testimonials: 'fade',
+  pricing: 'up',
+  cta: 'zoom',
+  contacts: 'fade',
+  footer: 'none',
+  custom: 'none',
+};
+
+/** Animation settings of a block; blocks saved before these existed get the defaults of their type. */
+export function motionOf(b: Block): { motion: Motion; speed: MotionSpeed; hover: boolean; parallax: boolean } {
+  return {
+    motion: (b.props.motion as Motion) ?? DEFAULT_MOTION[b.type],
+    speed: (b.props.motionSpeed as MotionSpeed) ?? 'normal',
+    hover: b.props.hover !== false,
+    parallax: b.props.parallax === true,
+  };
+}
+
+export function customStyle(preset?: string): StyleSettings {
+  return { ...DEFAULT_STYLE, paddingTop: 0, paddingBottom: 0, paddingX: 0, containerWidth: preset ? 2560 : 1600 };
+}
+
+export function createCustomBlockInstance(custom: { id: string; preset?: string; fields: Record<Lang, Record<string, string>> }): Block {
   return {
     id: uid('b'),
     type: 'custom',
     customBlockId: custom.id,
-    adaptPalette: false,
+    adaptPalette: Boolean(custom.preset),
     content: { ru: { ...custom.fields.ru }, uz: { ...custom.fields.uz } },
     media: {},
-    props: {},
-    style: { ...DEFAULT_STYLE, paddingTop: 0, paddingBottom: 0, paddingX: 0, containerWidth: 1600 },
+    props: custom.preset ? { motion: 'up' } : {},
+    style: customStyle(custom.preset),
     responsive: { tablet: {}, mobile: {} },
   };
 }

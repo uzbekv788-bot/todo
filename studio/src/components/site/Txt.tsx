@@ -1,6 +1,7 @@
 'use client';
 import { createElement, type KeyboardEvent } from 'react';
 import type { Block } from '@/lib/types';
+import { editedText } from '@/lib/customBlock';
 import { getPath } from '@/lib/utils';
 import { useRender } from './context';
 
@@ -56,7 +57,7 @@ export function Txt({ b, path, as = 'span', className, multiline, always, href }
       href,
       onKeyDown,
       onBlur: (e: React.FocusEvent<HTMLElement>) => {
-        const next = (e.currentTarget.innerText ?? '').replace(/\u00a0/g, ' ').replace(/\n$/, '');
+        const next = editedText(e.currentTarget).replace(/\n$/, '');
         if (next !== value) ctx.onText?.(b.id, path, next);
       },
     },

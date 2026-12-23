@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { renderCustomHtml } from '@/lib/customBlock';
+import { motionOf } from '@/lib/blocks';
+import { editedText, renderCustomHtml } from '@/lib/customBlock';
 import type { Block, Item } from '@/lib/types';
 import { formatUZS } from '@/lib/utils';
 import { useRender } from './context';
@@ -15,8 +16,9 @@ function list(b: Block, lang: 'ru' | 'uz', key: string): Record<string, string>[
 
 function Section({ b, children, as = 'section' }: { b: Block; children: ReactNode; as?: 'section' | 'header' | 'footer' }) {
   const Tag = as;
+  const m = motionOf(b);
   return (
-    <Tag id={`b-${b.id}`} className={`s s-${b.type}`} data-block={b.id}>
+    <Tag id={`b-${b.id}`} className={`s s-${b.type}`} data-block={b.id} data-motion={m.motion} data-speed={m.speed} data-hover={m.hover ? '' : undefined} data-parallax={m.parallax ? '' : undefined} data-count={b.type === 'stats' ? '' : undefined}>
       <div className="s-bgimg" aria-hidden="true" />
       <div id={b.type} style={{ position: 'absolute', top: 0 }} />
       <div className="s-in">{children}</div>
@@ -377,7 +379,7 @@ function Custom({ b }: { b: Block }) {
       el.classList.add('ed-text');
       if (!values[key] && fallback[key]) el.dataset.missing = 'true';
       const onBlur = () => {
-        const next = el.innerText.replace(/\u00a0/g, ' ').trim();
+        const next = editedText(el).trim();
         if (next !== (values[key] ?? '')) onText?.(b.id, key, next);
       };
       const onKey = (e: KeyboardEvent) => {

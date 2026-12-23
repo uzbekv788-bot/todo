@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import JSZip from 'jszip';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import sharp from 'sharp';
 
 test.describe.configure({ mode: 'serial' });
@@ -305,6 +306,58 @@ test('mini-CMS: creates a category and a product priced in UZS', async () => {
   await expect(page.getByTestId('canvas-block').first()).toBeVisible();
 });
 
+test('animated blocks: entrance settings, scroll scenes and the marquee', async ({ browser }) => {
+  // entrance animation is a per-block setting
+  const features = await selectBlock('feed');
+  await page.click('[data-testid=insp-tabs] [data-value=design]');
+  await page.getByTestId('acc-motion').getByRole('button').first().click();
+  await page.click('[data-testid=m-entrance] [data-value=slide]');
+  await expect(features.locator('.s')).toHaveAttribute('data-motion', 'slide');
+  await page.getByTestId('m-replay').click();
+  await expect(features.locator('.item-card').first()).toHaveCSS('opacity', '1');
+
+  // ready-made sections are added from the library and follow the canvas scroll
+  await page.getByTestId('rail-blocks').click();
+  for (const id of ['expand', 'faq', 'logo-marquee']) await page.getByTestId(`add-preset-${id}`).click();
+  const canvas = page.getByTestId('canvas-scroll');
+  const scrollInto = (part: number) =>
+    canvas.evaluate((s, k) => {
+      const r = s.querySelector('[data-scene=expand]')!.getBoundingClientRect();
+      s.scrollTop += r.top - s.getBoundingClientRect().top + (r.height - s.clientHeight) * k;
+    }, part);
+  const textOpacity = () => page.locator('[data-testid=site-root] [data-el=more]').evaluate((e) => Number(getComputedStyle(e).opacity));
+  await scrollInto(0.05);
+  await expect.poll(textOpacity).toBe(0);
+  await scrollInto(0.9);
+  await expect.poll(textOpacity).toBe(1);
+
+  // the same engine runs in the exported site, opened without a server
+  await page.getByTestId('open-export').click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download-zip').click()]);
+  const dir = test.info().outputPath('site');
+  const zip = await JSZip.loadAsync(await readFile((await download.path())!));
+  for (const f of Object.values(zip.files).filter((x) => !x.dir)) {
+    await mkdir(dirname(join(dir, f.name)), { recursive: true });
+    await writeFile(join(dir, f.name), await f.async('nodebuffer'));
+  }
+  const site = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const problems: string[] = [];
+  site.on('requestfailed', (r) => problems.push(r.url()));
+  site.on('pageerror', (e) => problems.push(e.message));
+  await site.goto(`file://${dir}/index.html`);
+  await site.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await expect(site.getByRole('link', { name: 'grootstudio, 21st.dev' })).toHaveCSS('opacity', '1');
+  await expect(site.locator('[data-scene=marquee] p').last()).toHaveCSS('opacity', '0.8');
+  await site.locator('summary').nth(1).click();
+  await expect(site.locator('details').nth(1).locator('p')).toBeVisible();
+  await site.click('.lang-sw [data-lang=uz]');
+  await expect(site.locator('summary').first()).toContainText('Buyurtmani qancha kutaman?');
+  expect(problems).toEqual([]);
+  await site.close();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('export-modal')).toBeHidden();
+});
+
 test('exports a self-contained ZIP', async () => {
   await page.getByTestId('open-export').click();
   await expect(page.getByTestId('export-modal')).toBeVisible();
@@ -334,7 +387,7 @@ test('exports a self-contained ZIP', async () => {
   expect(css).toContain('@media (max-width: 768px)');
   expect(css).toContain('@media (max-width: 1024px)');
   expect(css).toMatch(/\.text-4xl\s*\{/);
-  expect(css).toMatch(/@media \(min-width: 768px\)\s*\{[^}]*\.md\\:text-5xl/);
+  expect(css).toMatch(/@media \(min-width: 768px\)\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\.md\\:text-5xl/);
   expect(css).toContain('.cb.adapt');
   expect(css).toContain('--pt:12px');
   expect(css).not.toContain('/api/media/file/');

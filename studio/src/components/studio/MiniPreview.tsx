@@ -24,7 +24,7 @@ export const MiniPreview = memo(function MiniPreview({
   const ctx: RenderCtx = { mode: 'static', lang, project, customBlocks, resolveAsset: (u) => u, itemHref: () => '#' };
   return (
     <div className="relative overflow-hidden rounded-[5px] border border-line bg-paper-2" style={{ width, height }} aria-hidden="true">
-      <div className="site site-frame pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width: 1280, transform: `scale(${scale})` }} inert>
+      <div className="site site-frame pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width: 1280, transform: `scale(${scale})`, ['--vh' as string]: `${height / scale / 100}px` }} inert>
         <RenderContext.Provider value={ctx}>
           <SiteBlock b={block} />
         </RenderContext.Provider>

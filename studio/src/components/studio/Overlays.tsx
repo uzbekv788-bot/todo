@@ -1,9 +1,10 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { Btn, SlideOver, cx } from '@/components/ui/controls';
 import { buildSiteZip, plannedFiles } from '@/lib/exporter';
 import { projectMissing } from '@/lib/completeness';
+import { customName } from '@/lib/customBlock';
 import { useStudio, useT } from '@/lib/store';
 import { slugify } from '@/lib/utils';
 import { api } from '@/lib/api';
@@ -30,6 +31,7 @@ export function StatusLine() {
 export function PromptDrawer() {
   const t = useT();
   const id = useStudio((s) => s.promptBlockId);
+  const uiLang = useStudio((s) => s.uiLang);
   const customBlocks = useStudio((s) => s.customBlocks);
   const set = useStudio((s) => s.set);
   const [copied, setCopied] = useState(false);
@@ -44,12 +46,13 @@ export function PromptDrawer() {
       title={
         <span className="flex items-center gap-2">
           <Icon name="text" />
-          {t('chrome.prompt')} · <span className="font-normal text-muted">{cb?.name}</span>
+          {t('chrome.prompt')} · <span className="font-normal text-muted">{cb ? customName(cb, uiLang) : ''}</span>
         </span>
       }
       footer={
         cb ? (
           <>
+            {cb.preset ? null : (
             <Btn
               variant="danger"
               icon="trash"
@@ -62,6 +65,7 @@ export function PromptDrawer() {
             >
               {t('chrome.delete')}
             </Btn>
+            )}
             <span className="flex-1" />
             <Btn
               variant="line"
@@ -152,6 +156,7 @@ export function ExportModal() {
   ] as const;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6" data-testid="export-modal">
+      <CloseOnEscape onClose={() => set({ exportOpen: false })} />
       <div className="u-fade absolute inset-0 bg-ink/30" onClick={() => set({ exportOpen: false })} />
       <div className="u-pop relative flex max-h-[86vh] w-[640px] flex-col overflow-hidden rounded-lg border border-line bg-paper-2 shadow-pop" role="dialog" aria-modal="true">
         <header className="flex h-11 items-center gap-2 border-b border-line px-4">
@@ -210,4 +215,13 @@ export function ExportModal() {
       </div>
     </div>
   );
+}
+
+function CloseOnEscape({ onClose }: { onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  return null;
 }

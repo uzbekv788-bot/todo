@@ -147,6 +147,9 @@ export interface CustomBlock {
   translated: boolean;
   translationError?: string;
   createdAt: string;
+  /** Library group of a block that ships with the studio (see presets.ts); absent for imported blocks. */
+  preset?: string;
+  names?: Record<Lang, string>;
 }
 
 export interface MediaFile {

@@ -1,6 +1,7 @@
 'use client';
 import { create } from 'zustand';
-import { BLOCK_DEFS, DEFAULT_STYLE, createBlock, createCustomBlockInstance } from './blocks';
+import { BLOCK_DEFS, DEFAULT_STYLE, createBlock, createCustomBlockInstance, customStyle } from './blocks';
+import { PRESET_BLOCKS } from './presets';
 import { createFromTemplate } from './templates';
 import { translate, type UiKey } from './i18n';
 import type { Block, BlockType, Breakpoint, Category, CustomBlock, Item, Lang, Page, Project, SiteTheme, StyleKey, StyleSettings } from './types';
@@ -84,6 +85,11 @@ function findBlock(p: Project, id: string): { page: Page; block: Block; index: n
 
 let toastSeq = 0;
 
+/** Where a block goes when no position is given: at the end of the page, but above its footer. */
+function defaultIndex(blocks: Block[], type: BlockType): number {
+  return type !== 'footer' && blocks.at(-1)?.type === 'footer' ? blocks.length - 1 : blocks.length;
+}
+
 export const useStudio = create<State>((set, get) => ({
   project: null,
   past: [],
@@ -97,7 +103,7 @@ export const useStudio = create<State>((set, get) => ({
   uiLang: 'ru',
   panel: 'blocks',
   inspectorTab: 'content',
-  customBlocks: [],
+  customBlocks: PRESET_BLOCKS,
   saveState: 'saved',
   toast: null,
   promptBlockId: null,
@@ -171,7 +177,7 @@ export const useStudio = create<State>((set, get) => ({
     get().commit((d) => {
       const page = d.pages.find((p) => p.id === get().pageId);
       if (!page) return;
-      page.blocks.splice(index ?? page.blocks.length, 0, block);
+      page.blocks.splice(index ?? defaultIndex(page.blocks, block.type), 0, block);
     });
     set({ selectedId: block.id });
   },
@@ -181,7 +187,7 @@ export const useStudio = create<State>((set, get) => ({
     get().commit((d) => {
       const page = d.pages.find((p) => p.id === get().pageId);
       if (!page) return;
-      page.blocks.splice(index ?? page.blocks.length, 0, block);
+      page.blocks.splice(index ?? defaultIndex(page.blocks, block.type), 0, block);
     });
     set({ selectedId: block.id });
   },
@@ -279,7 +285,7 @@ export const useStudio = create<State>((set, get) => ({
       const f = findBlock(d, id);
       if (!f) return;
       if (f.block.type === 'custom') {
-        f.block.style = { ...DEFAULT_STYLE, paddingTop: 0, paddingBottom: 0, paddingX: 0, containerWidth: 1600 };
+        f.block.style = customStyle(get().customBlocks.find((c) => c.id === f.block.customBlockId)?.preset);
         f.block.responsive = { tablet: {}, mobile: {} };
         return;
       }
